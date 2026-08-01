@@ -1,4 +1,3 @@
-PASTE-YOUR-DEPLOYED-PAPER-URL-HERE
 https://anoushaabrishbscsf23-rgb.github.io/flyrank-ml-internship/
 
 
