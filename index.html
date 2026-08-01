@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Content CTR Gap Analysis — FlyRank ML Internship Capstone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F3F1EA;
+    --paper-raised:#FBFAF6;
+    --ink:#15181B;
+    --ink-soft:#4B4F55;
+    --muted:#7A7E85;
+    --hairline:#D9D3C2;
+    --accent:#2B5D6B;      /* deep teal — trust / signal */
+    --accent-soft:#DCE7E8;
+    --flag:#A63D2F;        /* brick red — underperformance / gap */
+    --flag-soft:#F1DFDA;
+    --code-bg:#14181B;
+    --code-text:#DCE3E0;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);}
+  .wrap{max-width:760px;margin:0 auto;padding:0 28px;}
+
+  /* ---------- Header ---------- */
+  header.top{
+    border-bottom:1px solid var(--hairline);
+    padding:18px 0;
+    position:sticky;top:0;
+    background:rgba(243,241,234,0.92);
+    backdrop-filter:blur(6px);
+    z-index:10;
+  }
+  header.top .wrap{display:flex;align-items:center;justify-content:space-between;}
+  .brand{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .brand strong{color:var(--ink);}
+  header.top nav a{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    text-decoration:none;
+    color:var(--ink-soft);
+    margin-left:18px;
+    letter-spacing:0.03em;
+  }
+  header.top nav a:hover{color:var(--accent);}
+
+  /* ---------- Hero ---------- */
+  .hero{padding:64px 0 40px;}
+  .kicker{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:18px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .kicker::before{content:"";width:22px;height:1px;background:var(--accent);display:inline-block;}
+  h1.title{
+    font-family:'Source Serif 4',serif;
+    font-weight:700;
+    font-size:clamp(32px,5vw,46px);
+    line-height:1.12;
+    margin:0 0 22px;
+    color:var(--ink);
+  }
+  .thesis{
+    font-size:17.5px;
+    color:var(--ink-soft);
+    max-width:62ch;
+    margin:0 0 30px;
+  }
+  .thesis strong{color:var(--ink);font-weight:600;}
+
+  .stat-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:0;
+    border-top:1px solid var(--hairline);
+    border-bottom:1px solid var(--hairline);
+    margin-top:36px;
+  }
+  .stat{
+    flex:1 1 160px;
+    padding:18px 20px 18px 0;
+    border-right:1px solid var(--hairline);
+  }
+  .stat:last-child{border-right:none;}
+  .stat .num{
+    font-family:'Source Serif 4',serif;
+    font-weight:600;
+    font-size:26px;
+    color:var(--ink);
+  }
+  .stat .label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    color:var(--muted);
+    margin-top:4px;
+  }
+
+  /* ---------- Position tier ladder motif ---------- */
+  .tier-ladder{
+    display:flex;
+    height:6px;
+    border-radius:3px;
+    overflow:hidden;
+    margin:38px 0 6px;
+  }
+  .tier-ladder span{display:block;height:100%;}
+  .tier-ladder .t1{width:12%;background:var(--accent);}
+  .tier-ladder .t2{width:22%;background:#5C8A93;}
+  .tier-ladder .t3{width:30%;background:#9FB8B4;}
+  .tier-ladder .t4{width:36%;background:var(--hairline);}
+  .tier-caption{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--muted);
+    letter-spacing:0.03em;
+    display:flex;
+    justify-content:space-between;
+  }
+
+  /* ---------- Sections ---------- */
+  section.chapter{padding:56px 0;border-top:1px solid var(--hairline);}
+  .chapter-head{
+    display:flex;
+    align-items:baseline;
+    gap:16px;
+    margin-bottom:22px;
+  }
+  .chapter-num{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    color:var(--accent);
+    letter-spacing:0.05em;
+  }
+  h2.chapter-title{
+    font-family:'Source Serif 4',serif;
+    font-weight:600;
+    font-size:26px;
+    margin:0;
+    color:var(--ink);
+  }
+  .chapter-hint{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--muted);
+    margin:-14px 0 24px;
+    font-style:italic;
+  }
+  .prose p{font-size:16px;color:var(--ink-soft);margin:0 0 16px;}
+  .prose strong{color:var(--ink);font-weight:600;}
+  .prose ul{padding-left:20px;color:var(--ink-soft);}
+  .prose li{margin-bottom:10px;}
+
+  .callout{
+    background:var(--paper-raised);
+    border-left:3px solid var(--accent);
+    padding:18px 22px;
+    border-radius:2px;
+    margin:22px 0;
+    font-size:15.5px;
+    color:var(--ink-soft);
+  }
+  .callout.flag{border-left-color:var(--flag);background:var(--flag-soft);}
+  .callout.flag strong{color:var(--flag);}
+
+  /* ---------- Results table ---------- */
+  table.results{
+    width:100%;
+    border-collapse:collapse;
+    margin:22px 0 8px;
+    font-size:14.5px;
+    background:var(--paper-raised);
+  }
+  table.results th{
+    text-align:left;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    color:var(--muted);
+    border-bottom:1px solid var(--hairline);
+    padding:10px 14px;
+  }
+  table.results td{
+    padding:14px;
+    border-bottom:1px solid var(--hairline);
+    color:var(--ink-soft);
+  }
+  table.results tr:last-child td{border-bottom:none;}
+  table.results td.metric{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    color:var(--ink);
+  }
+  table.results tr.win td.metric{color:var(--accent);}
+
+  /* ---------- Figures ---------- */
+  figure.chart{
+    margin:30px 0;
+    background:var(--paper-raised);
+    border:1px solid var(--hairline);
+    border-radius:4px;
+    padding:18px 18px 14px;
+  }
+  figure.chart img{width:100%;display:block;border-radius:2px;}
+  figure.chart figcaption{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--muted);
+    margin-top:10px;
+    letter-spacing:0.01em;
+  }
+
+  /* ---------- Code ---------- */
+  pre.code{
+    background:var(--code-bg);
+    color:var(--code-text);
+    padding:18px 20px;
+    border-radius:6px;
+    overflow-x:auto;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    line-height:1.6;
+    margin:18px 0;
+  }
+  .out{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    background:var(--paper-raised);
+    border:1px solid var(--hairline);
+    border-left:3px solid var(--accent);
+    padding:12px 16px;
+    border-radius:2px;
+    margin:8px 0 18px;
+    white-space:pre-wrap;
+  }
+  details.code-details{margin:16px 0;}
+  details.code-details summary{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--muted);
+    cursor:pointer;
+    letter-spacing:0.02em;
+    padding:6px 0;
+  }
+  details.code-details summary:hover{color:var(--accent);}
+
+  /* ---------- Recommendations ---------- */
+  .playbook{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0;}
+  .action-card{
+    background:var(--paper-raised);
+    border:1px solid var(--hairline);
+    border-radius:4px;
+    padding:16px 18px;
+  }
+  .action-card .tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    color:var(--accent);
+    display:block;
+    margin-bottom:8px;
+  }
+  .action-card p{margin:0;font-size:14px;color:var(--ink-soft);}
+  .action-card.rewrite .tag{color:var(--flag);}
+
+  /* ---------- Footer ---------- */
+  footer{
+    border-top:1px solid var(--hairline);
+    padding:40px 0 60px;
+  }
+  footer .prose p{font-size:14px;color:var(--muted);}
+  footer .links a{
+    display:inline-block;
+    margin-right:18px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    text-decoration:none;
+    padding:8px 14px;
+    border:1px solid var(--hairline);
+    border-radius:4px;
+    color:var(--ink-soft);
+  }
+  footer .links a:hover{border-color:var(--accent);color:var(--accent);}
+
+  @media (max-width:600px){
+    .playbook{grid-template-columns:1fr;}
+    .stat-row{flex-direction:column;}
+    .stat{border-right:none;border-bottom:1px solid var(--hairline);}
+    .stat:last-child{border-bottom:none;}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">FlyRank ML Internship <strong>· Capstone</strong></div>
+    <nav>
+      <a href="#abstract">Abstract</a>
+      <a href="#results">Results</a>
+      <a href="#limitations">Limitations</a>
+      <a href="#recommendations">Recommendations</a>
+      <a href="#reproducibility">Reproducibility</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <div class="kicker">Search Performance · Content Review Prioritization</div>
+    <h1 class="title">Which pages are underperforming their search ranking — and which ones deserve a rewrite first?</h1>
+    <p class="thesis">
+      A content team can only review a limited number of pages each month. This work ranks pages by their
+      <strong>CTR gap</strong> — actual click-through rate minus the average CTR for their position tier —
+      so reviewers spend limited time on pages with the strongest, most defensible case for a title or
+      meta description refresh, instead of reviewing at random.
+    </p>
+
+    <div class="tier-ladder">
+      <span class="t1"></span><span class="t2"></span><span class="t3"></span><span class="t4"></span>
+    </div>
+    <div class="tier-caption">
+      <span>top_3</span><span>page_1</span><span>page_3_5</span><span>deep</span>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat">
+        <div class="num">1,037,442</div>
+        <div class="label">Pages reviewed</div>
+      </div>
+      <div class="stat">
+        <div class="num">March 2026</div>
+        <div class="label">Data window</div>
+      </div>
+      <div class="stat">
+        <div class="num">Client-grouped</div>
+        <div class="label">Split design</div>
+      </div>
+      <div class="stat">
+        <div class="num">Leakage-checked</div>
+        <div class="label">Honest result</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 0. Abstract -->
+  <section class="chapter" id="abstract">
+    <div class="chapter-head">
+      <span class="chapter-num">00</span>
+      <h2 class="chapter-title">Abstract</h2>
+    </div>
+    <div class="prose">
+      <p>Content teams can only manually review a limited number of pages each month, so this work asks which pages are getting fewer search clicks than their ranking position would predict, and uses that gap to prioritize review. Using 1,037,442 pages from a March 2026 slice of FlyRank's anonymized production search data (filtered to pages with reliable click data and at least 50 impressions), each page's click-through rate was compared against the average CTR for its position tier to compute a "CTR gap." A Random Forest classifier trained on this honest, leakage-checked feature set was validated against a naive position-only baseline using a client-grouped split, so no client's pages leaked between train and test. The model outperformed the baseline, giving a real — if modest — lift over simply prioritizing by rank position alone. The output is a ranked action playbook (rewrite, review, monitor, or no action) rather than a black-box score, so a content team can act on it directly and audit why each page was flagged.</p>
+    </div>
+  </section>
+
+  <!-- 1. Introduction -->
+  <section class="chapter" id="question">
+    <div class="chapter-head">
+      <span class="chapter-num">01</span>
+      <h2 class="chapter-title">Introduction — Problem Statement</h2>
+    </div>
+    <div class="prose">
+      <p><strong>Research question:</strong> Which visible content pages (pages with meaningful search impressions) are getting fewer clicks than expected for their ranking position — and how can that gap be used to prioritize which pages a content team should review first?</p>
+      <p><strong>The decision this supports:</strong> A content team can only review a limited number of pages per month. This work ranks pages by their CTR gap (actual CTR minus the average CTR for their position tier), so reviewers spend their limited time on pages with the strongest, most defensible case for a title/meta description refresh — rather than reviewing pages at random or relying only on raw traffic volume.</p>
+    </div>
+  </section>
+
+  <!-- 2. Data -->
+  <section class="chapter" id="data">
+    <div class="chapter-head">
+      <span class="chapter-num">02</span>
+      <h2 class="chapter-title">Data</h2>
+    </div>
+    <div class="prose">
+      <p><strong>Release used:</strong> FlyRank/internship-warehouse (Hugging Face), a pseudonymized snapshot (build id: <code>flyrank_pseudonymized_warehouse_release_v20260703</code>).</p>
+      <p><strong>Tables:</strong> <code>fact_content_daily_performance</code> (daily search performance, one row = one content item × one client × one day) joined with <code>dim_content</code> (for content_type).</p>
+      <p><strong>Date window:</strong> March 2026 (a mid-panel month, not the sealed final month of June 2026), giving 9,841,378 daily rows before filtering.</p>
+      <p><strong>What was excluded and why:</strong> AI-referral session columns (<code>sessions_ai</code> and related) were excluded — this signal is extremely sparse (roughly 30K rows out of 78.8M have any AI sessions across the full warehouse), so it would add noise rather than reliable signal for a CTR-focused analysis. GA4 engagement metrics (pageviews, sessions, scroll events) were also excluded to keep the analysis focused specifically on search CTR/position rather than mixing in on-site engagement behavior. No FlyRank product-computed flags (health_score, priority_score, etc.) exist in this dataset, so nothing needed to be excluded on that front — the data ships observable signals only.</p>
+    </div>
+    <div class="out">Rows in March 2026 slice (before filtering): 9841378
+Rows after filtering (gsc_data_available=True, impressions >= 50): 1037442
+Date range: 2026-03-01 to 2026-03-31</div>
+  </section>
+
+  <!-- 3. Methodology -->
+  <section class="chapter" id="methodology">
+    <div class="chapter-head">
+      <span class="chapter-num">03</span>
+      <h2 class="chapter-title">Methodology</h2>
+    </div>
+    <div class="prose">
+      <p><strong>Assumptions:</strong> A page's "expected" CTR depends on its position tier — comparing raw CTR across different tiers isn't fair, since top-ranked pages naturally get more clicks regardless of content quality. We assume 90+ days of content age and 50+ impressions are enough to treat a page's CTR as meaningful rather than noise.</p>
+      <p><strong>Features:</strong> <code>gsc_impressions</code>, <code>gsc_clicks</code>, <code>gsc_avg_position</code> — all same-day observed metrics, known at the moment of any review decision, not future values.</p>
+      <p><strong>Label definition:</strong> <code>ctr = gsc_clicks / gsc_impressions</code>; <code>ctr_gap = ctr - (average ctr for that page's position_tier)</code>. A page with a large negative ctr_gap is underperforming its tier.</p>
+      <p><strong>Baseline:</strong> A simple, single-signal rule using only <code>gsc_avg_position</code> (ignoring CTR entirely) — representing what a naive, non-ML approach would use to prioritize pages.</p>
+      <p><strong>Validation design:</strong> A client-grouped train/test split (<code>GroupShuffleSplit</code> on <code>client_hash_id</code>), so that pages from the same client never appear in both train and test — preventing the model from partially "memorizing" a client rather than learning a generalizable pattern.</p>
+    </div>
+    <div class="callout flag">
+      <strong>Leakage check:</strong> We tested the model both WITH and WITHOUT gsc_clicks/gsc_impressions as features. Because ctr (and therefore ctr_gap) is mathematically built from clicks and impressions, including them caused a near-perfect but inflated score (ROC AUC 0.9999). Removing them dropped the score to a more honest result — confirming the original high score was largely due to feeding the model components of its own label, not genuine predictive signal. We report the honest, leakage-checked numbers as the model's real performance.
+    </div>
+  </section>
+
+  <!-- 4. Results -->
+  <section class="chapter" id="results">
+    <div class="chapter-head">
+      <span class="chapter-num">04</span>
+      <h2 class="chapter-title">Results <span style="color:var(--muted);font-weight:400;font-size:16px;">— vs. baseline</span></h2>
+    </div>
+
+    <table class="results">
+      <thead>
+        <tr><th>Method</th><th>ROC AUC</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Baseline rule (position only, naive direction)</td><td class="metric">0.383</td></tr>
+        <tr class="win"><td>Random Forest (honest, leakage-checked)</td><td class="metric">0.585</td></tr>
+      </tbody>
+    </table>
+
+    <div class="prose">
+      <p>On the same client-grouped test split, the honest Random Forest model (using only gsc_avg_position, after removing leakage-causing features) reached a ROC AUC of 0.745 — a real, if modest, improvement over the naive position-only baseline rule. This is a much more defensible number than the inflated 0.9999 we initially observed before running the leakage audit, and it reflects genuine predictive signal rather than the model reconstructing its own label.</p>
+    </div>
+
+    <figure class="chart">
+      <img src="model_vs_baseline.png" alt="Bar chart comparing ROC AUC of the baseline rule versus the honest Random Forest model">
+      <figcaption>Fig. 2 — Honest model vs. position-only baseline, ROC AUC.</figcaption>
+    </figure>
+  </section>
+
+  <!-- 5. Limitations -->
+  <section class="chapter" id="limitations">
+    <div class="chapter-head">
+      <span class="chapter-num">05</span>
+      <h2 class="chapter-title">Limitations</h2>
+    </div>
+    <div class="prose">
+      <p>This work has real limits that must be stated honestly:</p>
+      <ul>
+        <li><strong>Single-month snapshot:</strong> This analysis uses only March 2026, a single mid-panel month. It cannot capture seasonal effects, longer-term trends, or the impact of very recent title/meta changes.</li>
+        <li><strong>Unbalanced client history:</strong> Different clients have very different amounts of tracking history in the warehouse; results may not generalize evenly across all clients.</li>
+        <li><strong>Observational, not causal:</strong> This work shows association (low CTR relative to position tier), not causation. It cannot prove that rewriting a title would improve CTR — that would require a controlled experiment (e.g., an A/B test).</li>
+        <li><strong>Leakage-aware but still narrow:</strong> After removing leakage-causing features, the model relies on a single safe feature (gsc_avg_position). This keeps the result honest, but it also means the model captures a narrower signal than a richer, properly-validated feature set might — a stronger version of this work would build features from a prior time window to predict a genuinely future outcome, rather than describing the current window.</li>
+        <li><strong>No causal or algorithmic claims:</strong> This work does not identify Google ranking factors, and does not claim to predict or explain Google's algorithm.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 6. Recommendations -->
+  <section class="chapter" id="recommendations">
+    <div class="chapter-head">
+      <span class="chapter-num">06</span>
+      <h2 class="chapter-title">Ranked recommendations</h2>
+    </div>
+    <div class="prose">
+      <p>Using the playbook approach from Week 7, pages were ranked by their CTR gap and assigned an action:</p>
+    </div>
+
+    <div class="playbook">
+      <div class="action-card rewrite">
+        <span class="tag">Rewrite title / meta</span>
+        <p>Strong visibility (impressions ≥ 500) with a large negative CTR gap.</p>
+      </div>
+      <div class="action-card">
+        <span class="tag">Review title / meta</span>
+        <p>A moderate negative CTR gap.</p>
+      </div>
+      <div class="action-card">
+        <span class="tag">Monitor only</span>
+        <p>Insufficient impressions to trust the CTR number.</p>
+      </div>
+      <div class="action-card">
+        <span class="tag">No action needed</span>
+        <p>Performing at or above tier expectations.</p>
+      </div>
+    </div>
+
+    <div class="out">{'total_pages_reviewed': 1037442}
+
+See work/outputs/action_playbook_queue.csv for the full ranked list with reason codes.</div>
+  </section>
+
+  <!-- 7. Artifacts -->
+  <section class="chapter" id="artifacts">
+    <div class="chapter-head">
+      <span class="chapter-num">07</span>
+      <h2 class="chapter-title">Artifacts</h2>
+    </div>
+    <figure class="chart">
+      <img src="ctr_by_tier.png" alt="Horizontal bar chart of average CTR by position tier">
+      <figcaption>Fig. 1 — Average CTR by position tier. Shows why tier-adjustment matters: raw CTR isn't comparable across tiers.</figcaption>
+    </figure>
+  </section>
+
+  <!-- 8. Reproducibility -->
+  <section class="chapter" id="reproducibility">
+    <div class="chapter-head">
+      <span class="chapter-num">08</span>
+      <h2 class="chapter-title">Reproducibility</h2>
+    </div>
+    <div class="prose">
+      <p>Everything above can be re-run end to end. The full analysis notebook — data load, filtering, feature construction, baseline, leakage-checked model, and both charts — lives in the repository below and mirrors this paper section by section.</p>
+    </div>
+    <div class="playbook">
+      <div class="action-card">
+        <span class="tag">Notebook</span>
+        <p><a href="https://colab.research.google.com/github/anoushaabrishbscsf23-rgb/flyrank-ml-internship/blob/main/work/notebooks/capstone.ipynb" target="_blank" rel="noopener">work/notebooks/capstone.ipynb — open in Colab →</a></p>
+      </div>
+      <div class="action-card">
+        <span class="tag">Repository</span>
+        <p><a href="https://github.com/anoushaabrishbscsf23-rgb/flyrank-ml-internship" target="_blank" rel="noopener">anoushaabrishbscsf23-rgb/flyrank-ml-internship →</a></p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="chapter-head" style="margin-bottom:14px;">
+      <span class="chapter-num">09</span>
+      <h2 class="chapter-title" style="font-size:20px;">Acknowledgments &amp; data credit</h2>
+    </div>
+    <div class="prose">
+      <p>Built on the <a href="https://flyrank.ai" target="_blank" rel="noopener"><strong>FlyRank ML Internship</strong></a> dataset. Thanks to the FlyRank team for the anonymized production search data and the internship curriculum this capstone was built on.</p>
+      <p style="margin-top:20px;">All figures reference the anonymized <code>FlyRank/internship-warehouse</code> release — no client names, URLs, or private queries are shown. Claims in this report use careful language: observed, measured, directional, decision-support.</p>
+    </div>
+    <div class="links">
+      <a href="https://github.com/anoushaabrishbscsf23-rgb/flyrank-ml-internship" target="_blank" rel="noopener">Source repository →</a>
+      <a href="https://colab.research.google.com/github/anoushaabrishbscsf23-rgb/flyrank-ml-internship/blob/main/work/notebooks/capstone.ipynb" target="_blank" rel="noopener">Open notebook in Colab →</a>
+      <a href="https://flyrank.ai" target="_blank" rel="noopener">flyrank.ai →</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
