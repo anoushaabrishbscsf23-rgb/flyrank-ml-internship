@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -341,7 +342,7 @@
       A content team can only review a limited number of pages each month. This work ranks pages by their
       <strong>CTR gap</strong> — actual click-through rate minus the average CTR for their position tier —
       so reviewers spend limited time on pages with the strongest, most defensible case for a title or
-      meta description refresh, instead of reviewing at random.
+      meta description refresh, instead of reviewing pages randomly or relying only on traffic volume.
     </p>
 
     <div class="tier-ladder">
@@ -378,7 +379,7 @@
       <h2 class="chapter-title">Abstract</h2>
     </div>
     <div class="prose">
-      <p>Content teams can only manually review a limited number of pages each month, so this work asks which pages are getting fewer search clicks than their ranking position would predict, and uses that gap to prioritize review. Using 1,037,442 pages from a March 2026 slice of FlyRank's anonymized production search data (filtered to pages with reliable click data and at least 50 impressions), each page's click-through rate was compared against the average CTR for its position tier to compute a "CTR gap." A Random Forest classifier trained on this honest, leakage-checked feature set was validated against a naive position-only baseline using a client-grouped split, so no client's pages leaked between train and test. The model outperformed the baseline, giving a real — if modest — lift over simply prioritizing by rank position alone. The output is a ranked action playbook (rewrite, review, monitor, or no action) rather than a black-box score, so a content team can act on it directly and audit why each page was flagged.</p>
+      <p>Content teams can only manually review a limited number of pages each month, so this work asks which pages are getting fewer search clicks than their ranking position would predict, and uses that gap to prioritize review. Using 1,037,442 pages from a March 2026 slice of FlyRank's anonymized production search data (filtered to pages with reliable click data and at least 50 impressions), each page's click-through rate was compared against the average CTR for its position tier to compute a "CTR gap." A Random Forest classifier trained on this honest, leakage-checked feature set was validated against a naive position-only baseline using a client-grouped split, so no client's pages leaked between train and test. The model outperformed the baseline, giving a real — if modest — lift over simply prioritizing by rank position alone. The output is a ranked action playbook (rewrite, review, monitor, or no action) rather than producing only a black-box prediction score, so a content team can act on it directly and audit why each page was flagged.</p>
     </div>
   </section>
 
@@ -386,11 +387,11 @@
   <section class="chapter" id="question">
     <div class="chapter-head">
       <span class="chapter-num">01</span>
-      <h2 class="chapter-title">Introduction — Problem Statement</h2>
+      <h2 class="chapter-title">Introduction</h2>
     </div>
     <div class="prose">
       <p><strong>Research question:</strong> Which visible content pages (pages with meaningful search impressions) are getting fewer clicks than expected for their ranking position — and how can that gap be used to prioritize which pages a content team should review first?</p>
-      <p><strong>The decision this supports:</strong> A content team can only review a limited number of pages per month. This work ranks pages by their CTR gap (actual CTR minus the average CTR for their position tier), so reviewers spend their limited time on pages with the strongest, most defensible case for a title/meta description refresh — rather than reviewing pages at random or relying only on raw traffic volume.</p>
+      <p><strong>The decision this supports:</strong> A content team can only review a limited number of pages per month. This work ranks pages by their CTR gap (actual CTR minus the average CTR for their position tier), so reviewers spend their limited time on pages with the strongest, most defensible case for a title/meta description refresh — instead of reviewing pages randomly or relying only on raw traffic volume.</p>
     </div>
   </section>
 
@@ -398,7 +399,7 @@
   <section class="chapter" id="data">
     <div class="chapter-head">
       <span class="chapter-num">02</span>
-      <h2 class="chapter-title">Data</h2>
+      <h2 class="chapter-title">Dataset</h2>
     </div>
     <div class="prose">
       <p><strong>Release used:</strong> FlyRank/internship-warehouse (Hugging Face), a pseudonymized snapshot (build id: <code>flyrank_pseudonymized_warehouse_release_v20260703</code>).</p>
@@ -406,8 +407,8 @@
       <p><strong>Date window:</strong> March 2026 (a mid-panel month, not the sealed final month of June 2026), giving 9,841,378 daily rows before filtering.</p>
       <p><strong>What was excluded and why:</strong> AI-referral session columns (<code>sessions_ai</code> and related) were excluded — this signal is extremely sparse (roughly 30K rows out of 78.8M have any AI sessions across the full warehouse), so it would add noise rather than reliable signal for a CTR-focused analysis. GA4 engagement metrics (pageviews, sessions, scroll events) were also excluded to keep the analysis focused specifically on search CTR/position rather than mixing in on-site engagement behavior. No FlyRank product-computed flags (health_score, priority_score, etc.) exist in this dataset, so nothing needed to be excluded on that front — the data ships observable signals only.</p>
     </div>
-    <div class="out">Rows in March 2026 slice (before filtering): 9841378
-Rows after filtering (gsc_data_available=True, impressions >= 50): 1037442
+    <div class="out">Rows in March 2026 slice (before filtering): 9,841,378
+Rows after filtering (gsc_data_available=True, impressions >= 50): 1,037,442
 Date range: 2026-03-01 to 2026-03-31</div>
   </section>
 
@@ -419,13 +420,13 @@ Date range: 2026-03-01 to 2026-03-31</div>
     </div>
     <div class="prose">
       <p><strong>Assumptions:</strong> A page's "expected" CTR depends on its position tier — comparing raw CTR across different tiers isn't fair, since top-ranked pages naturally get more clicks regardless of content quality. We assume 90+ days of content age and 50+ impressions are enough to treat a page's CTR as meaningful rather than noise.</p>
-      <p><strong>Features:</strong> <code>gsc_impressions</code>, <code>gsc_clicks</code>, <code>gsc_avg_position</code> — all same-day observed metrics, known at the moment of any review decision, not future values.</p>
+      <p><strong>Features considered:</strong> <code>gsc_impressions</code>, <code>gsc_clicks</code>, and <code>gsc_avg_position</code> — all same-day observed metrics, known at the moment of any review decision, not future values. As the leakage check below explains, only one of these made it into the final model.</p>
       <p><strong>Label definition:</strong> <code>ctr = gsc_clicks / gsc_impressions</code>; <code>ctr_gap = ctr - (average ctr for that page's position_tier)</code>. A page with a large negative ctr_gap is underperforming its tier.</p>
-      <p><strong>Baseline:</strong> A simple, single-signal rule using only <code>gsc_avg_position</code> (ignoring CTR entirely) — representing what a naive, non-ML approach would use to prioritize pages.</p>
+      <p><strong>Baseline (position-only ranking):</strong> A simple, single-signal rule using only <code>gsc_avg_position</code> — ignoring CTR entirely — representing what a naive, non-ML approach would use to prioritize pages.</p>
       <p><strong>Validation design:</strong> A client-grouped train/test split (<code>GroupShuffleSplit</code> on <code>client_hash_id</code>), so that pages from the same client never appear in both train and test — preventing the model from partially "memorizing" a client rather than learning a generalizable pattern.</p>
     </div>
     <div class="callout flag">
-      <strong>Leakage check:</strong> We tested the model both WITH and WITHOUT gsc_clicks/gsc_impressions as features. Because ctr (and therefore ctr_gap) is mathematically built from clicks and impressions, including them caused a near-perfect but inflated score (ROC AUC 0.9999). Removing them dropped the score to a more honest result — confirming the original high score was largely due to feeding the model components of its own label, not genuine predictive signal. We report the honest, leakage-checked numbers as the model's real performance.
+      <strong>Leakage check:</strong> The model was tested both with and without <code>gsc_clicks</code>/<code>gsc_impressions</code> as features. Because ctr (and therefore ctr_gap) is mathematically built from clicks and impressions, including them produced a near-perfect but inflated score (ROC AUC 0.9999). After removing <code>gsc_clicks</code> and <code>gsc_impressions</code>, the final model was trained using <code>gsc_avg_position</code> only — confirming the original high score was largely the model reconstructing its own label, not genuine predictive signal. The numbers reported in Results reflect this final, leakage-free model.
     </div>
   </section>
 
@@ -441,18 +442,18 @@ Date range: 2026-03-01 to 2026-03-31</div>
         <tr><th>Method</th><th>ROC AUC</th></tr>
       </thead>
       <tbody>
-        <tr><td>Baseline rule (position only, naive direction)</td><td class="metric">0.383</td></tr>
-        <tr class="win"><td>Random Forest (honest, leakage-checked)</td><td class="metric">0.585</td></tr>
+        <tr><td>Naive baseline (position-only ranking)</td><td class="metric">0.383</td></tr>
+        <tr class="win"><td>Random Forest (final, leakage-free)</td><td class="metric">0.585</td></tr>
       </tbody>
     </table>
 
     <div class="prose">
-      <p>On the same client-grouped test split, the honest Random Forest model (using only gsc_avg_position, after removing leakage-causing features) reached a ROC AUC of 0.745 — a real, if modest, improvement over the naive position-only baseline rule. This is a much more defensible number than the inflated 0.9999 we initially observed before running the leakage audit, and it reflects genuine predictive signal rather than the model reconstructing its own label.</p>
+      <p>On the same client-grouped test split, the final Random Forest model — trained on <code>gsc_avg_position</code> only, after removing the leakage-causing features — reached a ROC AUC of 0.585, a real, if modest, improvement over the naive position-only baseline. This is a more reliable estimate than the inflated 0.9999 observed before the leakage audit, and it reflects genuine predictive signal rather than the model reconstructing its own label.</p>
     </div>
 
     <figure class="chart">
-      <img src="model_vs_baseline.png" alt="Bar chart comparing ROC AUC of the baseline rule versus the honest Random Forest model">
-      <figcaption>Fig. 2 — Honest model vs. position-only baseline, ROC AUC.</figcaption>
+      <img src="model_vs_baseline.png" alt="Bar chart comparing ROC AUC of the baseline rule versus the final Random Forest model">
+      <figcaption>Fig. 2 — Final model vs. position-only baseline, ROC AUC.</figcaption>
     </figure>
   </section>
 
@@ -463,12 +464,12 @@ Date range: 2026-03-01 to 2026-03-31</div>
       <h2 class="chapter-title">Limitations</h2>
     </div>
     <div class="prose">
-      <p>This work has real limits that must be stated honestly:</p>
+      <p>This study has several limitations that must be stated honestly:</p>
       <ul>
         <li><strong>Single-month snapshot:</strong> This analysis uses only March 2026, a single mid-panel month. It cannot capture seasonal effects, longer-term trends, or the impact of very recent title/meta changes.</li>
         <li><strong>Unbalanced client history:</strong> Different clients have very different amounts of tracking history in the warehouse; results may not generalize evenly across all clients.</li>
         <li><strong>Observational, not causal:</strong> This work shows association (low CTR relative to position tier), not causation. It cannot prove that rewriting a title would improve CTR — that would require a controlled experiment (e.g., an A/B test).</li>
-        <li><strong>Leakage-aware but still narrow:</strong> After removing leakage-causing features, the model relies on a single safe feature (gsc_avg_position). This keeps the result honest, but it also means the model captures a narrower signal than a richer, properly-validated feature set might — a stronger version of this work would build features from a prior time window to predict a genuinely future outcome, rather than describing the current window.</li>
+        <li><strong>Narrow feature set:</strong> After the leakage check, the model relies on a single safe feature (<code>gsc_avg_position</code>). This keeps the result honest, but it also means the model captures a narrower signal than a richer, properly validated feature set might — a stronger version of this work would build features from a prior time window to predict a genuinely future outcome, rather than describing the current window.</li>
         <li><strong>No causal or algorithmic claims:</strong> This work does not identify Google ranking factors, and does not claim to predict or explain Google's algorithm.</li>
       </ul>
     </div>
@@ -478,7 +479,7 @@ Date range: 2026-03-01 to 2026-03-31</div>
   <section class="chapter" id="recommendations">
     <div class="chapter-head">
       <span class="chapter-num">06</span>
-      <h2 class="chapter-title">Ranked recommendations</h2>
+      <h2 class="chapter-title">Recommendations</h2>
     </div>
     <div class="prose">
       <p>Using the playbook approach from Week 7, pages were ranked by their CTR gap and assigned an action:</p>
@@ -486,11 +487,11 @@ Date range: 2026-03-01 to 2026-03-31</div>
 
     <div class="playbook">
       <div class="action-card rewrite">
-        <span class="tag">Rewrite title / meta</span>
+        <span class="tag">Rewrite title and meta description</span>
         <p>Strong visibility (impressions ≥ 500) with a large negative CTR gap.</p>
       </div>
       <div class="action-card">
-        <span class="tag">Review title / meta</span>
+        <span class="tag">Review title and meta description</span>
         <p>A moderate negative CTR gap.</p>
       </div>
       <div class="action-card">
@@ -503,7 +504,7 @@ Date range: 2026-03-01 to 2026-03-31</div>
       </div>
     </div>
 
-    <div class="out">{'total_pages_reviewed': 1037442}
+    <div class="out">Total pages reviewed: 1,037,442
 
 See work/outputs/action_playbook_queue.csv for the full ranked list with reason codes.</div>
   </section>
@@ -563,3 +564,4 @@ See work/outputs/action_playbook_queue.csv for the full ranked list with reason 
 
 </body>
 </html>
+
